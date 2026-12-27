@@ -1,0 +1,18 @@
+# くくもち
+
+九九の 6・7・8 のだんを、もちもちの生き物を育てながら覚える Android アプリです（Android 8.0 以上）。
+
+## インストール（Obtainium）
+
+1. [Obtainium](https://github.com/ImranR98/Obtainium/releases) を開き「アプリを追加」を選ぶ
+2. `https://github.com/kentaro7363-ship-it/kukumochi` を入力して「追加」→「インストール」
+
+更新しても、育てたキャラクターはそのまま残ります。
+
+## しくみ
+
+- ゲーム本体は `app/src/main/assets/`（HTML / CSS / JavaScript、外部通信なし）
+- セーブデータは端末内のみ（SharedPreferences）に1問ごとに保存
+- `app/build.gradle` の `versionCode` と `versionName` を上げ、`KEYSTORE_FILE` と `KEYSTORE_PASSWORD` を指定して `./gradlew assembleRelease` → APK を `dist/kukumochi-<versionName>.apk` に置いて `main` に push すると、GitHub Actions がエミュレーターで確認してから Releases に公開
+
+フォントは [M PLUS Rounded 1c](https://github.com/coz-m/MPLUS_FONTS)（SIL Open Font License 1.1、`rounded-OFL.txt`）の文字を絞ったものです。文字を増やすときは再作成が必要です（ない文字は端末のフォントで表示されます）。

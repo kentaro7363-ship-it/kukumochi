@@ -1,0 +1,131 @@
+package com.kukumochi.app;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+
+import java.util.Locale;
+
+/** ゲーム本体は assets の HTML/JS。ここはセーブ・読み上げ・戻るボタンだけを受け持つ。 */
+public class MainActivity extends Activity {
+    private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean canSpeak;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(0xFF, 0xEE, 0xF0));
+        web = new WebView(this);
+        web.setBackgroundColor(Color.TRANSPARENT);
+        web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        web.setHapticFeedbackEnabled(false);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.getSettings().setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "Native");
+        root.addView(web);
+        setContentView(root);
+        // Android 15 以降は画面の端まで描画されるので、バーとキーボードの分だけ内側に寄せる
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.setOnApplyWindowInsetsListener((v, in) -> {
+                Insets i = in.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        tts = new TextToSpeech(getApplicationContext(), status -> {
+            if (status != TextToSpeech.SUCCESS || tts == null) return;
+            int r = tts.setLanguage(Locale.JAPAN);
+            tts.setSpeechRate(0.95f);
+            tts.setPitch(1.15f);
+            canSpeak = r >= TextToSpeech.LANG_AVAILABLE;
+        });
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onPause() {
+        web.evaluateJavascript("onPauseGame()", null);
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        web.evaluateJavascript("window.onResumeGame&&onResumeGame()", null);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("onBack()", handled -> {
+            if (!"true".equals(handled)) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private class Bridge {
+        private final SharedPreferences sp = getSharedPreferences("save", MODE_PRIVATE);
+
+        @JavascriptInterface
+        public String load() {
+            return sp.getString("now", "");
+        }
+
+        @JavascriptInterface
+        public String loadPrev() {
+            return sp.getString("prev", "");
+        }
+
+        @JavascriptInterface
+        public void save(String json) {
+            sp.edit().putString("prev", load()).putString("now", json).commit();
+        }
+
+        @JavascriptInterface
+        public void clear() {
+            sp.edit().clear().commit();
+        }
+
+        @JavascriptInterface
+        public boolean canSpeak() {
+            return canSpeak;
+        }
+
+        @JavascriptInterface
+        public void speak(String text) {
+            if (canSpeak) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kuku");
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            if (canSpeak) tts.stop();
+        }
+
+        @JavascriptInterface
+        public void exit() {
+            runOnUiThread(MainActivity.this::finishAndRemoveTask);
+        }
+    }
+}

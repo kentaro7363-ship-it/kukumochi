@@ -1,0 +1,40 @@
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # APK は手元で署名して dist/ に置く（署名鍵はこのリポジトリに置かない）
+      - name: Check APK
+        run: |
+          V=$(sed -n "s/.*versionName '\(.*\)'/\1/p" app/build.gradle)
+          APK="dist/kukumochi-$V.apk"
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs "$APK"
+      # 公開前に実機相当で起動し、終了しても続きから始まることを確かめる
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: false
+          script: bash .github/smoke.sh "$APK"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: "*.png", if-no-files-found: ignore }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V は公開済み"; else
+            gh release create "v$V" "$APK" --target "$GITHUB_SHA" --title "くくもち $V" --generate-notes; fi
