@@ -25,7 +25,7 @@ adb shell pm grant $P android.permission.RECORD_AUDIO
 tap '⚙️'; sleep 2
 Q=$(ui | grep -oE '[0-9]+ × [0-9]+ ＝' | head -1); set -- $Q; tap "$(($1*$3))"
 sleep 1; for i in 1 2 3 4; do adb shell input swipe 160 500 160 150 200; done; sleep 1
-tap '🎤'; sleep 2; tap '🎤'; sleep 1; tap 'わかった！'; sleep 5
+tap '声の聞き取りテスト[^"]*'; sleep 2; tap '&#127908;'; sleep 1; tap 'わかった！'; sleep 5
 adb exec-out screencap -p > s4.png; adb shell pidof $P
 if adb logcat -d --pid=$(adb shell pidof $P) | grep -A5 -E "Process: $P|chromium.*Uncaught"; then exit 1; fi
 set +x; for f in s1 s3 s4; do echo "PNG $f $(base64 -w0 $f.png)"; done
