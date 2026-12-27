@@ -3,6 +3,7 @@ package com.kukumochi.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
@@ -15,11 +16,12 @@ import android.widget.FrameLayout;
 
 import java.util.Locale;
 
-/** ゲーム本体は assets の HTML/JS。ここはセーブ・読み上げ・戻るボタンだけを受け持つ。 */
+/** ゲーム本体は assets の HTML/JS。ここはセーブ・読み上げ・聞き取り・戻るボタンだけを受け持つ。 */
 public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean canSpeak;
+    private Voice voice;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -35,6 +37,7 @@ public class MainActivity extends Activity {
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "Native");
+        voice = new Voice(this, e -> web.evaluateJavascript("window.onVoice&&onVoice(" + e + ")", null));
         root.addView(web);
         setContentView(root);
         // Android 15 以降は画面の端まで描画されるので、バーとキーボードの分だけ内側に寄せる
@@ -58,6 +61,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        voice.stop();
         web.evaluateJavascript("window.onPauseGame&&onPauseGame()", null);
         web.onPause();
         super.onPause();
@@ -83,6 +87,15 @@ public class MainActivity extends Activity {
         if (tts != null) tts.shutdown();
         web.destroy();
         super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        // 許可の画面が中断されたときは results が空になる
+        if (request == Voice.REQUEST_MIC && results.length > 0) {
+            voice.onPermission(results[0] == PackageManager.PERMISSION_GRANTED);
+        }
     }
 
     private class Bridge {
@@ -121,6 +134,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             if (canSpeak) tts.stop();
+        }
+
+        @JavascriptInterface
+        public void listen(boolean net, String hints) {
+            runOnUiThread(() -> voice.listen(net, hints.split("\n")));
+        }
+
+        @JavascriptInterface
+        public void listenStop() {
+            runOnUiThread(() -> voice.stop());
+        }
+
+        @JavascriptInterface
+        public void voiceDownload() {
+            runOnUiThread(() -> voice.download());
         }
 
         @JavascriptInterface

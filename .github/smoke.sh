@@ -1,8 +1,8 @@
 #!/bin/bash
-# 1.1.0 で遊び始める → 新しい版に更新 → 続きから始まるかを確認
+# 1.2.0 で遊び始める → 新しい版に更新 → 続きから始まるかを確認
 set -ex
 P=com.kukumochi.app
-adb install dist/kukumochi-1.1.0.apk
+adb install dist/kukumochi-1.2.0.apk
 ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml; }
 tap() { # 文字が出るまで待ってタップ
   for i in $(seq 15); do
@@ -20,5 +20,12 @@ adb shell am start -W -n $P/.MainActivity
 sleep 5; adb exec-out screencap -p > s3.png
 OK=; for i in 1 2 3 4 5; do U=$(ui || true); if grep -q 'ぷにこ' <<<"$U" && grep -q 'たまごが かえるまで' <<<"$U"; then OK=1; break; fi; sleep 2; done
 [ -n "$OK" ] || { echo '続きから始まりません'; exit 1; }; echo SAVE_OK
+# 声の聞き取りテスト画面：マイクを押しても落ちないこと（認識できるかは端末しだい）
+adb shell pm grant $P android.permission.RECORD_AUDIO
+tap '⚙️'; sleep 2
+Q=$(ui | grep -oE '[0-9]+ × [0-9]+ ＝' | head -1); set -- $Q; tap "$(($1*$3))"
+sleep 1; for i in 1 2 3 4; do adb shell input swipe 160 500 160 150 200; done; sleep 1
+tap '🎤'; sleep 2; tap '🎤'; sleep 1; tap 'わかった！'; sleep 5
+adb exec-out screencap -p > s4.png; adb shell pidof $P
 if adb logcat -d --pid=$(adb shell pidof $P) | grep -A5 -E "Process: $P|chromium.*Uncaught"; then exit 1; fi
-set +x; for f in s1 s3; do echo "PNG $f $(base64 -w0 $f.png)"; done
+set +x; for f in s1 s3 s4; do echo "PNG $f $(base64 -w0 $f.png)"; done

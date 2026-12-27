@@ -17,6 +17,8 @@ const COURSES=[
  {dan:[8],order:false,name:'8のだん バラバラ',pass:7},
  {dan:[6,7,8],order:false,name:'6・7・8 ミックス',pass:8},
  {dan:[6,7,8],order:false,write:true,name:'6・7・8 かいて こたえる',pass:8}];
+// こえで こたえる。need=クリアずみコースの かず
+const VOICES=[{dan:[6],need:1,name:'6のだん',pass:7},{dan:[7],need:3,name:'7のだん',pass:7},{dan:[8],need:5,name:'8のだん',pass:7},{dan:[6,7,8],need:7,name:'6・7・8 ミックス',pass:8}].map(c=>Object.assign(c,{voice:true}));
 const QUEST={dan:[],weak:true,quest:true,name:'たからさがし',pass:0};
 // たからの コイン。にがてな じゅんに ならべて うえから わりあてる。
 // ごうけいは いつも おなじなので、わざと まちがえても もらえる コインは ふえない

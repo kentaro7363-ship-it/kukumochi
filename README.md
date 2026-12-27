@@ -13,6 +13,7 @@
 
 - 6・7・8 のだんを順番 → バラバラ → ミックス → 手書き、の順に出題。間違えた問題は覚えるまで繰り返す
 - 6〜9 のだんの神経衰弱（7×9 と 9×7 が斜めの線をはさんで鏡のように並ぶ）
+- 声で九九を言って答えるコース。「ろくは／ろくわ」「し／よん」「しち／なな」「はっさん／はちさん」などの読み方の違いは `voice.js` で吸収する
 - 苦手な問題ほどコインが多い「たからさがし」（朝と午後3時に更新）。1回のコインの合計は一定なので、わざと間違えても得をしない
 - おなかとごきげんは起きている時間だけ減り、留守番中は一定より下がらない
 
@@ -20,6 +21,7 @@
 
 - 手書き数字の読み取り（`write.js` / `model.js`）は端末内だけで動く小さな CNN。重みは MNIST と合成した筆跡で学習
 - ゲーム本体は `app/src/main/assets/`（HTML / CSS / JavaScript、外部通信なし）
+- 声の聞き取りは Android の端末内認識器（`createOnDeviceSpeechRecognizer`、Android 12 以上）だけを使う。端末の外に送られうる通常の認識器は、保護者が設定でオンにしたときだけ使う
 - セーブデータは端末内のみ（SharedPreferences）に1問ごとに保存
 - `app/build.gradle` の `versionCode` と `versionName` を上げ、`KEYSTORE_FILE` と `KEYSTORE_PASSWORD` を指定して `./gradlew assembleRelease` → APK を `dist/kukumochi-<versionName>.apk` に置いて `main` に push すると、GitHub Actions がエミュレーターで確認してから Releases に公開
 
