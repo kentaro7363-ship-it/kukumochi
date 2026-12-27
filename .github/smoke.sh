@@ -21,3 +21,4 @@ sleep 5; adb exec-out screencap -p > s3.png
 OK=; for i in 1 2 3 4 5; do U=$(ui || true); if grep -q 'ぷにこ' <<<"$U" && grep -q 'たまごが かえるまで' <<<"$U"; then OK=1; break; fi; sleep 2; done
 [ -n "$OK" ] || { echo '続きから始まりません'; exit 1; }; echo SAVE_OK
 if adb logcat -d | grep -A5 -E "Process: $P|chromium.*Uncaught"; then exit 1; fi
+set +x; for f in s1 s3; do echo "PNG $f $(base64 -w0 $f.png)"; done

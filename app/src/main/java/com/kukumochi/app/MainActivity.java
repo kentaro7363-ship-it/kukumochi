@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        web.evaluateJavascript("onPauseGame()", null);
+        web.evaluateJavascript("window.onPauseGame&&onPauseGame()", null);
         web.onPause();
         super.onPause();
     }
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        web.evaluateJavascript("onBack()", handled -> {
+        web.evaluateJavascript("!!window.onBack&&onBack()", handled -> {
             if (!"true".equals(handled)) moveTaskToBack(true);
         });
     }
