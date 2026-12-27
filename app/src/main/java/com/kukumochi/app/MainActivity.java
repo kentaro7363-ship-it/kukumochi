@@ -137,18 +137,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void listen(boolean net, String hints) {
-            runOnUiThread(() -> voice.listen(net, hints.split("\n")));
+        public void listen(String grammar) {
+            runOnUiThread(() -> voice.listen(grammar));
         }
 
         @JavascriptInterface
         public void listenStop() {
             runOnUiThread(() -> voice.stop());
-        }
-
-        @JavascriptInterface
-        public void voiceDownload() {
-            runOnUiThread(() -> voice.download());
         }
 
         @JavascriptInterface

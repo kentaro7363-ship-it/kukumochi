@@ -17,6 +17,12 @@ jobs:
           echo "V=$V" >> "$GITHUB_ENV"
           echo "APK=$APK" >> "$GITHUB_ENV"
           "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs "$APK"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - name: Build voice test
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
       # 公開前に実機相当で起動し、終了しても続きから始まることを確かめる
       - name: Enable KVM
         run: |

@@ -1,26 +1,33 @@
 'use strict';
-// こえの こたえあわせ。音声認識の文字（かな・漢字・数字まじり）を、数の ならび（1〜9 と T=十）に なおして くらべる。
-// 「ろくは しじゅうはち」「ろくわ よんじゅうはち」「六八四十八」「68 48」は どれも 6 8 4 T 8 になる
-const VOX={
- 1:'いち いっ いん 一 壱 位置 市',2:'に にん にー 二 弐 荷 2',3:'さん ざん 三 山 産 散 参 サン',4:'し しー よん よ 四 市 氏 死 士 詩 師 視 使 誌',5:'ご ごー 五 後 語 碁 伍',
- 6:'ろく ろっ ろ 六 録 陸 緑',7:'しち なな ひち しっ 七 質 奈々',8:'はち はっ はー は ぱ っぱ ば わ わー 八 蜂 鉢 発 葉 歯 派 羽 覇 和 輪 把 波',9:'く くー くう きゅう きゅ 九 句 区 苦 球 急 久 玖',
- T:'じゅう じゅー じゅ じゅっ 十 拾 中 重 銃 住 従 充 獣 柔'};
-const VSKIP='が は わ の って です だよ だ よ ね かける かけ いこーる えっと えーと えと うーんと うーん んー えー あ あの ー っ は、'.split(' ');
-const VMULTI={'白':[8,9],'始終':[4,'T'],'四重':[4,'T'],'碌':[6],'獅子':[4,4],'獅子十':[4,4,'T'],'七夕':null,'ロック':[6,9],'ハッサン':[8,3]};
-const VLEX=(()=>{const l=[];for(const k in VOX)for(const w of VOX[k].split(' '))l.push([kana(w),[k==='T'?k:+k]]);for(const k in VMULTI)if(VMULTI[k])l.push([kana(k),VMULTI[k]]);for(const w of VSKIP)l.push([kana(w),[]]);return l;})();
-function kana(s){return s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).toLowerCase();}
-const numTok=v=>v<10?[v]:[...(v>=20?[Math.floor(v/10)]:[]),'T',...(v%10?[v%10]:[])];
-// ひとつの 文から ありえる 数の ならびを ぜんぶ つくる
-function tokens(text){const s=kana(text).replace(/[\s、。,.!！?？「」・=×x*＊✕✖+-]/g,''),out=new Set();let n=0;
- (function go(i,t){if(n++>20000||t.length>9)return;if(i>=s.length){out.add(t.join(''));return;}
-  const d=/^\d{1,2}/.exec(s.slice(i,i+2));if(d)for(let k=1;k<=d[0].length;k++){const v=+d[0].slice(0,k);if(v&&s[i]!=='0')go(i+k,t.concat(numTok(v)));}
-  for(const [w,k] of VLEX)if(w&&s.startsWith(w,i))go(i+w.length,t.concat(k));})(0,[]);
- return out;}
-function tokNum(t){const m=/^(?:([2-9])?(T))?([1-9])?$/.exec(t);if(!m||!t)return null;return m[2]?(+(m[1]||1))*10+ +(m[3]||0):+m[3];}
-// {ok:true} せいかい / {num} べつの 数に きこえた / {half:true} もんだいだけ / {} わからない
-function hear(alts,a,b){const ans=numTok(a*b).join(''),q=''+a+b,r=''+b+a,sets=alts.map(tokens);
- if(sets.some(s=>s.has(q+ans)||s.has(r+ans)||s.has(ans)))return {ok:true};
- if(sets.some(s=>s.has(q)))return {half:true};
- for(const s of sets)for(const t of s){const rest=t.startsWith(q)?t.slice(2):null,v=rest&&tokNum(rest);if(v)return {num:v};}
- for(const s of sets)for(const t of s){const v=tokNum(t);if(v&&v!==a&&v!==b)return {num:v};}
+// こえの こたえあわせ。音声認識（Vosk）には「いまの もんだいの よみかた」と「1〜81の 数」だけを おしえて、
+// ふつうの 文章には ならないように する。もどってくる「ろく わ し じゅう はち」を 記号の ならびに なおして くらべる。
+const VA={1:['いん','いち'],2:['に'],3:['さん'],4:['し','よん'],5:['ご'],6:['ろく'],7:['しち','なな'],8:['はち'],9:['く','きゅう']};
+const VB={...VA,1:['いち が','いち'],8:['は','わ','はち']};
+// よみかたが かわる 九九（ろっく・はっさん・はっぱ・はっく・さざん は「さん さん」で とどく）
+const VX={'6x9':['ろっ く'],'8x3':['はっ さん'],'8x8':['はっ ぱ'],'8x9':['はっ く']};
+const VT={2:['に'],3:['さん'],4:['し','よん'],5:['ご'],6:['ろく'],7:['しち','なな'],8:['はち']};
+const SYM={'いん':'1','いち':'1','に':'2','さん':'3','し':'4','よん':'4','ご':'5','ろく':'6','ろっ':'6','しち':'7','なな':'7','はち':'8','はっ':'8','く':'9','きゅう':'9','は':'h','わ':'h','ぱ':'h','じゅう':'T','が':''};
+const sayQ=(a,b)=>[...(VX[a+'x'+b]||[]),...VA[a].flatMap(x=>VB[b].map(y=>x+' '+y))];
+const sayN=n=>{const t=Math.floor(n/10),o=n%10,T=t===0?['']:t===1?['じゅう']:VT[t].map(x=>x+' じゅう');return T.flatMap(x=>(o?VA[o].filter(y=>y!=='いん'):['']).map(y=>(x+' '+y).trim()));};
+const VNUM=Array.from({length:81},(_,i)=>sayN(i+1)).flat();
+// その もんだいの よみを おもく する。べつの こたえも いれておくので、まちがえて いえば べつの 数に きこえる
+const grammar=(a,b)=>JSON.stringify([...VNUM,...sayQ(a,b).flatMap(q=>[q,...Array(20).fill(sayN(a*b).map(z=>q+' '+z)).flat(),...[1,2,3,4,5,6,7,8,9].flatMap(c=>sayN(a*c).map(z=>q+' '+z))]),...sayQ(b,a).flatMap(q=>sayN(a*b).map(z=>q+' '+z))]);
+// ききとりテスト用：1〜9の だん ぜんぶ
+const grammarAll=()=>JSON.stringify([...VNUM,...KK.flatMap(([a,b])=>sayQ(a,b).flatMap(q=>sayN(a*b).map(z=>q+' '+z)))]);
+const KK=[1,2,3,4,5,6,7,8,9].flatMap(a=>[1,2,3,4,5,6,7,8,9].map(b=>[a,b]));
+// 「はち」が「わ し」に きこえることが ある
+const symbols=t=>t.split(' ').map(w=>SYM[w]||'').join('').replace(/h4$/,'8');
+const numSym=n=>(n>=20?Math.floor(n/10):'')+(n>=10?'T':'')+(n%10||'');
+const qSym=(a,b)=>b===8?[a+'h',a+'8']:[''+a+b];
+const symNum=s=>{const m=/([2-9]?)(T)([1-9]?)$|(?:^|[h1-9])([1-9])$/.exec(s);return !m?null:m[2]?(+m[1]||1)*10+(+m[3]||0):+m[4];};
+// {ok} せいかい（near は しきが あいまい） / {num} べつの 数に きこえた / {half} もんだいだけ / {} わからない
+function hear(alts,a,b){const z=numSym(a*b),S=alts.map(symbols),Q=[...qSym(a,b),...qSym(b,a)];
+ // ×1の だんは こたえが しきの はじめと おなじなので、しきも いえたときだけ
+ if(S.some(s=>s===z&&a*b>9||Q.some(q=>s.endsWith(q+z))))return {ok:true};
+ // しきが うまく きこえなくても、さいごの こたえが はっきり していれば 正解（18と48を まちがえないよう 20いじょうだけ）
+ if(a*b>=20&&S.some(s=>s.endsWith(z)))return {ok:true,near:true};
+ if(S.some(s=>Q.some(q=>s.endsWith(q))))return {half:true};
+ for(const s of S){const n=symNum(s);if(n&&(n>9||s.length>2))return {num:n};}
  return {};}
+// どの 九九に きこえたか
+function whichKuku(alts){return KK.find(([a,b])=>alts.some(t=>qSym(a,b).some(q=>symbols(t).endsWith(q+numSym(a*b)))));}

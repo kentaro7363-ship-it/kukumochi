@@ -10,7 +10,7 @@ const key=(a,b)=>a+'x'+b;
 /* ---------- セーブ ---------- */
 const fresh=()=>({v:1,name:'',color:'pink',stage:0,form:null,forms:{},fav:pick(['strawberry','donut','ramen','melon','cake','icecream']),favKnown:false,exp:0,lv:1,
  coins:10,hunger:60,mood:70,last:Date.now(),foods:{onigiri:2},owned:{},wear:{},room:{},open:0,cleared:0,facts:{},combo:0,best:0,rounds:0,noEvent:0,
- album:{},medals:{},fed:{sweet:0,fruit:0,meal:0},stamps:0,stampDay:'',day:{},log:{},net:false,micIntro:false,vclear:{},tre:null,gems:{},chests:0,round:null,mem:null,memBest:null,memWin:0,pad:false,sound:true,voice:true,rest:20});
+ album:{},medals:{},fed:{sweet:0,fruit:0,meal:0},stamps:0,stampDay:'',day:{},log:{},vlog:[],micIntro:false,vclear:{},tre:null,gems:{},chests:0,round:null,mem:null,memBest:null,memWin:0,pad:false,sound:true,voice:true,rest:20});
 let S=null;
 function readSave(){
  const tryParse=t=>{try{const o=JSON.parse(t);return o&&o.v?o:null;}catch(e){return null;}};
@@ -171,7 +171,7 @@ function ask(){screen='quiz';micStop();busy=false;const r=S.round;if(!r||!r.list
 function draw(hint=''){const r=S.round,q=Q,ink=q.pad&&!S.pad,tr=q.shown?null:treOf(key(q.a,q.b));app.innerHTML=`<div class="top"><button class="icon" data-act="quit">🏠</button><div class="prog"><b style="width:${r.done/(r.done+r.list.length)*100}%"></b></div><span class="combo">${S.combo>1?'🔥'+S.combo:''}</span><span class="pill">🪙 ${S.coins}</span></div>
  <div class="quiz"><div class="qpet"><div class="p">${me(q.face||'normal')}</div><div class="say">${esc(q.say)}</div></div>
  <div class="card ${q.pad||q.voice||tr?'gold':''}">${N&&S.voice&&!q.voice?'<button class="spk" data-act="hearQ">🔊</button>':''}${q.shown?'':q.rev||r.miss[key(q.a,q.b)]&&!q.wrong?'<div class="tag">🔁 まちがえた もんだい</div> ':''}${tr?`<div class="tag t">💰 おたから ${tr.v}まい</div>`:''}<div class="q">${q.a}×${q.b}=<u>${q.shown||q.input||'？'}</u></div><div class="y">${q.voice&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ こえで こたえよう'):q.pad&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ じぶんで '+(ink?'かこう':'うとう')):YOMI[q.a][q.b-1][0]+(q.shown?' '+YOMI[q.a][q.b-1][1]:'…')}</div>${hint}</div>
- ${q.voice?`<div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div><button class="era" data-act="toWrite">✏️ かいて こたえる</button>`:ink?`<div class="ink">${['十のくらい','一のくらい'].map((n,i)=>`<div><small>${n}</small><canvas data-i="${i}"></canvas><button class="era" data-act="erase" data-v="${i}">けす</button></div>`).join('')}</div><div class="inkb"><button class="btn w" data-act="padmode">🔢 ボタン</button><button class="btn" data-act="inkok">これで OK！</button></div>`
+ ${q.reveal?`<div class="rev">${q.heard?`<p>「${esc(q.heard)}」って きこえたよ</p>`:''}<p><b>おなじ こたえを いえたかな？</b></p><button class="btn g" data-act="revealed" data-v="1">⭕ いえた！</button><button class="btn w" data-act="revealed" data-v="0">まだ むずかしい</button></div>`:q.voice?`<div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div><div class="vb"><button class="era seeb" data-act="reveal" style="${q.miss?'':'display:none'}">👀 こたえを みる</button><button class="era" data-act="toWrite">✏️ かいて こたえる</button></div>`:ink?`<div class="ink">${['十のくらい','一のくらい'].map((n,i)=>`<div><small>${n}</small><canvas data-i="${i}"></canvas><button class="era" data-act="erase" data-v="${i}">けす</button></div>`).join('')}</div><div class="inkb"><button class="btn w" data-act="padmode">🔢 ボタン</button><button class="btn" data-act="inkok">これで OK！</button></div>`
  :q.pad?`<div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="key" data-act="num" data-v="${n}">${n}</button>`).join('')}<button class="key" data-act="num" data-v="x">←</button><button class="key go" data-act="num" data-v="ok">OK</button></div><button class="era" style="margin-top:10px" data-act="padmode">✏️ ゆびで かく</button>`
  :`<div class="anss">${q.opts.map(o=>`<button class="ans ${q.shown&&o===q.ans?'ok':(q.ng||[]).includes(o)?'ng':''}" data-act="ans" data-v="${o}">${o}</button>`).join('')}</div>`}</div>`;
  q.box=ink?[...document.querySelectorAll('.ink canvas')].map((cv,i)=>writeBox(cv,q.ink[i],v=>{q.read[i]=v;showInk();})):null;if(ink&&!q.shown)showInk();if(q.voice)micUI();}
@@ -191,7 +191,7 @@ async function answer(v){if(busy)return;micStop();const q=Q,r=S.round,k=key(q.a,
   q.shown=q.ans;q.face='happy';q.say=q.wrong?'おぼえたね！ また あとで でるよ':got&&S.stage?line('got'):beat&&S.stage?line('beat'):S.stage?(S.combo>=3?line('combo',{c:S.combo}):line('right')):'ぴくっ！ ことこと…！';
   draw();sfx(got?'fan':S.combo>=3?'coin':'ok');fx(got?['🪙','💰','✨']:['🪙','✨'],got?18:4+Math.min(S.combo,8),.5,.5);if(got)toast(`おたから 🪙+${got}！`);$('.qpet .p').classList.add(S.stage?'jump':'wig');sayFact(q.a,q.b);
   await wait(S.voice&&N?2300:1200);if(screen==='quiz'&&Q===q)ask();
- }else{sfx('ng');S.combo=0;if(!q.wrong){record(q.a,q.b,false);const t=treOf(k);if(t&&!t.half){t.half=true;t.v=Math.ceil(t.v/2);}}q.wrong=true;r.miss[k]=1;save();q.ng=[...(q.ng||[]),v];q.input='';q.ink=[[],[]];q.read=[null,null];q.num=null;q.miss=0;q.mic='';q.msg='';q.say=S.stage?line('wrong'):'…ころん（だいじょうぶ！）';draw(hintHTML());$('.card').classList.add('shake');sayFact(q.a,q.b);}}
+ }else{sfx('ng');S.combo=0;if(!q.wrong){record(q.a,q.b,false);const t=treOf(k);if(t&&!t.half){t.half=true;t.v=Math.ceil(t.v/2);}}q.wrong=true;r.miss[k]=1;save();q.ng=[...(q.ng||[]),v];q.input='';q.ink=[[],[]];q.read=[null,null];q.miss=0;q.mic='';q.msg='';q.say=S.stage?line('wrong'):'…ころん（だいじょうぶ！）';draw(hintHTML());$('.card').classList.add('shake');sayFact(q.a,q.b);}}
 async function finish(){const r=S.round,c=crs(r.i),ok=r.first>=c.pass,perfect=!Object.keys(r.miss).length;
  const isNew=ok&&r.i===S.cleared;if(isNew){S.cleared++;S.open=Math.min(COURSES.length-1,S.cleared);}
  const vi=r.i-100,vnew=!!c.voice&&ok&&!r.nov&&!S.vclear[vi];if(vnew)S.vclear[vi]=today();
@@ -203,34 +203,36 @@ async function finish(){const r=S.round,c=crs(r.i),ok=r.first>=c.pass,perfect=!O
  bub='';goHome(true);}
 
 /* ---------- こえで こたえる ---------- */
-const HINTS=DANS.flatMap(a=>YOMI[a].map(y=>y.join(''))).join('\n');
-let micOn='',micHeard='',micMode='';
+let micLast=[],micOn='',micHeard='';
 function micStop(){if(micOn){micOn='';if(N&&N.listenStop)N.listenStop();}}
 function micUI(){const b=$('.micb'),p=$('.mic p');if(!b)return;b.className='micb '+micOn;
  p.textContent=micOn==='on'?(micHeard||'きいてるよ… 「ろくいちが ろく」みたいに いってね'):micOn==='wait'?'ちょっと まってね…':screen==='mic'?micHeard||'マイクを押して、九九を言ってみてください。':Q.shown?'':Q.msg||'マイクを おして、九九を ぜんぶ いってね！';}
 async function micTap(){if(busy&&screen==='quiz')return;if(micOn){micStop();return micUI();}
- if(!N||!N.listen)return voiceNeed({why:'none'});
+ if(!N||!N.listen)return void toast('この がめんでは マイクを つかえないよ');
  if(!S.micIntro){if(await dlg({big:'🎤',t:'こえで こたえよう！',x:'マイクを つかうよ。\nつぎの がめんで「許可」を えらんでね。\n\n（おうちの方へ：声は端末の中だけで聞き取り、録音は残しません）',c:['わかった！','やめる'],close:true}))return;S.micIntro=true;save();}
- N.stop();micOn='wait';micHeard='';micUI();N.listen(S.net,HINTS);}
-window.onVoice=e=>{if(e.t==='need'||e.t==='denied'){micOn='';micUI();return e.t==='need'?voiceNeed(e):void dlg({big:'🎤',t:'マイクが つかえないよ',x:'おうちの方へ：Androidの設定 → アプリ → くくもち → 権限 で、マイクを許可してください。',c:['わかった']});}
- if(!micOn)return;if(e.device!=null)micMode=e.device?'端末の中だけで聞き取り':'ネットの音声認識';
- if(e.t==='ready'){micOn='on';return micUI();}if(e.t==='partial'){if(e.alts[0])micHeard='「'+e.alts[0]+'」';return micUI();}if(e.t==='end')return;
- micOn='';const alts=e.alts||[];
- if(screen==='mic'){micHeard=alts.length?`「${alts[0]}」と聞こえました（${micMode}）`:[1,2,4,11].includes(e.code)?'音声認識につながりませんでした。':'聞き取れませんでした。もう一度どうぞ。';return micUI();}
+ N.stop();micOn='wait';micHeard='';micUI();micLast=[];N.listen(screen==='quiz'&&Q?grammar(Q.a,Q.b):grammarAll());}
+window.onVoice=e=>{if(e.t==='denied'){micOn='';micUI();return void dlg({big:'🎤',t:'マイクが つかえないよ',x:'おうちの方へ：Androidの設定 → アプリ → くくもち → 権限 で、マイクを許可してください。',c:['わかった']});}
+ if(!micOn)return;
+ if(e.t==='ready'){micOn='on';return micUI();}if(e.t==='rms'){const b=$('.micb');if(b)b.style.scale=1+clamp(e.v,0,10)*.018;return;}
+ if(e.alts.length)micLast=e.alts;const alts=micLast,test=screen==='mic',h=!alts.length?{}:test?{ok:whichKuku(alts)}:Q&&Q.voice?hear(alts,Q.a,Q.b):{};
+ // とちゅうでも あっていれば すぐ 正解。まだなら つづきを きく
+ if(e.t==='partial'&&!h.ok){micHeard=h.half?'いいね！ つづけて こたえも いってね':'きいてるよ… もういちど いっても いいよ';return micUI();}
+ micStop();if(test){micHeard=h.ok?`「${h.ok[0]}×${h.ok[1]}＝${h.ok[0]*h.ok[1]}」と聞こえました！`:e.t==='err'?'マイクを使えませんでした。ほかのアプリが使っていないか確かめてください。':alts.length?`「${say(alts[0])}」と聞こえました。九九をひとつ、続けて言ってみてください。`:'聞き取れませんでした。もう一度どうぞ。';return micUI();}
  if(screen!=='quiz'||!Q||!Q.voice||busy)return;
- // ききとれない ときは まちがいに しない。おなじ ちがう こたえが 2かい きこえたら こたえと みなす
- const h=alts.length?hear(alts,Q.a,Q.b):{};if(h.ok)return answer(Q.ans);
- if(h.num&&h.num===Q.num)return answer(h.num);
- Q.miss++;Q.num=h.num||Q.num;
- Q.msg=h.num?`「${h.num}」って きこえたよ。もういちど いってみてね`:h.half?'おしい！ こたえまで つづけて いってね':[1,2,4,11].includes(e.code)?'いま マイクが うまく つながらないみたい':'うまく きこえなかったよ。もういちど いってね！';
- if(Q.miss>=3)Q.msg+='（かいて こたえても いいよ）';micUI();};
-async function voiceNeed(e){const o=[];if(e.dl)o.push(['音声データを入れる（おすすめ）','dl']);if(e.online&&!S.net)o.push(['ネットの音声認識を使う','net']);
- const i=await dlg({big:'🔧',t:'おうちの方へ',x:e.dl?'端末の中だけで声を聞き取るには、日本語の音声データが必要です。':'この端末には、端末の中だけで動く日本語の聞き取り機能が見つかりませんでした。'+(e.online?'':'\n「かいて こたえる」を使ってください。'),c:[...o.map(x=>x[0]),'もどる'],close:true});
- const k=o[i]&&o[i][1];if(!k||!await gate())return;
- if(k==='dl'){N.voiceDownload();await dlg({big:'⬇️',t:'ダウンロードを頼みました',x:'Androidの確認が出たら許可してください。数分たってから、もう一度マイクを押してください。',c:['わかった']});}
- else if(await netAsk()&&screen==='quiz')micTap();}
-async function netAsk(){const y=await dlg({big:'🌐',t:'ネットの音声認識',x:'オンにすると、答えたときの声が、端末の音声認識サービス（多くの機種ではGoogle）に送られることがあります。あとで⚙️からオフにできます。',c:['オフのまま','オンにする']});S.net=y===1;save();return S.net;}
-RENDER.mic=()=>{micHeard='';app.innerHTML=`<div class="top"><button class="icon" data-act="micBack">🏠</button><h1>聞き取りテスト</h1></div><div class="scroll" style="padding-top:40px"><div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div></div>`;micUI();};
+ // ききとれない ときは まちがいに しない。1かいめは じどうで ききなおし、2かいめは こたえを みせて じぶんで たしかめる
+ S.vlog.push({q:`${Q.a}×${Q.b}`,h:alts.map(say),r:h.ok?h.near?'△':'○':'×'});S.vlog=S.vlog.slice(-20);save();
+ if(h.ok)return answer(Q.ans);
+ Q.miss++;Q.heard=h.num||'';if(Q.miss>=2)return reveal();
+ Q.msg=h.num?`「${h.num}」って きこえたよ。もういちど いってみてね`:h.half?'おしい！ こたえまで つづけて いってね':e.t==='err'?'いま マイクが つかえないみたい':'うまく きこえなかったよ。もういちど いってね！';
+ micUI();$('.seeb').style.display='';if(e.t!=='err'){const q=Q;setTimeout(()=>{if(screen==='quiz'&&Q===q&&!micOn&&!busy&&!q.reveal&&!dlgDone&&shown)micTap().then(()=>{if(micOn){micHeard=q.msg;micUI();}});},1100);}};
+// こたえを みせて、いえたか じぶんで きめてもらう（とまらずに さきへ すすめる）
+function reveal(){if(busy||Q.reveal)return;micStop();Q.reveal=true;Q.shown=Q.ans;Q.say=S.stage?(Q.heard?'ききまちがえちゃったかも… ごめんね！':'こたえは これだよ！'):line('egg');draw();sayFact(Q.a,Q.b);}
+function revealed(ok){if(busy||!Q.reveal)return;const q=Q,r=S.round,k=key(q.a,q.b);if(N)N.stop();r.list.shift();
+ if(ok){r.done++;if(!r.miss[k]&&!q.rev&&!q.wrong)r.first++;const c=3+(genki()?1:0);S.coins+=c;r.coin+=c;S.exp+=1;sfx('ok');fx(['🪙','✨'],5);}
+ else{if(!q.wrong)record(q.a,q.b,false);S.combo=0;r.miss[k]=1;const t=treOf(k);if(t&&!t.half){t.half=true;t.v=Math.ceil(t.v/2);}r.list.splice(Math.min(2,r.list.length),0,[q.a,q.b,q.rev]);S.coins+=1;r.coin+=1;toast('だいじょうぶ！ また あとで でるよ');}
+ save();ask();}
+const say=t=>t.replace(/ /g,'');
+RENDER.mic=()=>{micHeard='';app.innerHTML=`<div class="top"><button class="icon" data-act="micBack">🏠</button><h1>聞き取りテスト</h1></div><div class="scroll" style="padding-top:40px"><div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div><h2>最近の聞き取り</h2><p style="font-size:13px;margin-bottom:8px">問題中に聞こえた言葉です（文字だけ。録音はしていません）。○正解 △答えの部分だけ聞こえて正解 ×聞き取れず</p>${S.vlog.length?S.vlog.slice().reverse().map(v=>`<div class="row"><span class="em">${v.r}</span><span class="x">${v.q}<small>${v.h.length?esc(v.h.join('／')):'（何も聞こえず）'}</small></span></div>`).join(''):'<p>まだありません。</p>'}</div>`;micUI();};
 
 /* ---------- しんけいすいじゃく（6〜9の だんの かがみ） ---------- */
 const MN=[6,7,8,9],mpos=i=>[MN[i>>2],MN[i%4]],mirror=i=>(i%4)*4+(i>>2);let memBusy=false,memMsg='';
@@ -288,7 +290,7 @@ RENDER.book=()=>{const cnt=EVENTS.filter(e=>S.album[e.id]).length;app.innerHTML=
 RENDER.parent=()=>{const d=S.log[today()]||{c:0,w:0},opt=(k,l)=>`<button class="row" data-act="opt" data-v="${k}"><span class="x">${l}</span><span class="price ${S[k]?'on':'no'}">${k==='rest'?(S.rest?S.rest+'分':'なし'):S[k]?'オン':'オフ'}</span></button>`;
  app.innerHTML=`<div class="top"><button class="icon" data-act="home">🏠</button><h1>おうちの方へ</h1></div><div class="scroll"><h2>今日の記録</h2><div class="row"><span class="x">正解 ${d.c}問 ／ 間違い ${d.w}問<small>あそんだ時間 約${Math.round(S.day.sec/60)}分 ・ 記録のある日数 ${Object.keys(S.log).length}日</small></span></div>
  <h2>覚え具合</h2>${DANS.map(a=>`<div style="margin-bottom:8px"><div class="stat">${[1,2,3,4,5,6,7,8,9].map(b=>{const f=S.facts[key(a,b)];return `<div class="${f?f.s>=3?'m3':f.s?'m2':'m1':''}">${a}×${b}<br>${f?Math.round(f.c/(f.c+f.w)*100)+'%':'–'}</div>`;}).join('')}</div></div>`).join('')}<p style="font-size:13px">間違えた問題は、正解を重ねて覚えるまで繰り返し出題します。${owed().length?`<br><b>いま繰り返し中：${owed().map(([a,b])=>a+'×'+b).join('、')}</b>`:''}<br>「たからさがし」は苦手な問題ほどコインが多い出題です。コインの合計は決まっているので、わざと間違えても得はしません。<br>緑：覚えた　黄：もう少し　橙：苦手　灰：まだ（数字は正答率）</p>
- <h2>設定</h2>${opt('sound','効果音')}${opt('voice','九九の読み上げ')}${opt('rest','休憩をすすめる間隔')}${opt('net','ネットの音声認識')}<button class="row" data-act="micTest"><span class="x">声の聞き取りテスト<small>「こえで こたえる」が使えるか確かめます</small></span><span class="em">🎤</span></button><p style="font-size:13px;margin-bottom:8px">声は端末の中だけで聞き取ります。「ネットの音声認識」をオンにしたときだけ、声が音声認識サービスに送られることがあります。</p>${N&&!N.canSpeak()?'<p style="font-size:13px">この端末に日本語の読み上げ音声が見つかりません。Android の設定で「テキスト読み上げ」の日本語音声を入れると使えます。</p>':''}
+ <h2>設定</h2>${opt('sound','効果音')}${opt('voice','九九の読み上げ')}${opt('rest','休憩をすすめる間隔')}<button class="row" data-act="micTest"><span class="x">声の聞き取りテスト<small>「こえで こたえる」が使えるか確かめます</small></span><span class="em">🎤</span></button><p style="font-size:13px;margin-bottom:8px">声は端末の中だけで聞き取ります。「ネットの音声認識」をオンにしたときだけ、声が音声認識サービスに送られることがあります。</p>${N&&!N.canSpeak()?'<p style="font-size:13px">この端末に日本語の読み上げ音声が見つかりません。Android の設定で「テキスト読み上げ」の日本語音声を入れると使えます。</p>':''}
  <h2>セーブデータ</h2><p style="font-size:14px;margin-bottom:10px">1問ごとに自動で保存されます。アプリの更新でも消えませんが、アンインストールすると消えることがあります。</p><button class="row" data-act="reset"><span class="x">最初からやり直す</span><span class="em">🗑️</span></button></div>`;};
 async function parentGate(){if(await gate())go('parent');}
 async function gate(){const a=12+rnd(8),b=3+rnd(6),ans=a*b,o=shuffle([ans,ans+a,ans-b,ans+10]);const i=await dlg({big:'🔑',t:'おうちの方へ',x:`${a} × ${b} ＝ ？`,c:[...o.map(String),'もどる'],close:true});return o[i]===ans;}
@@ -316,7 +318,7 @@ const ACT={dlg:v=>dlgDone&&dlgDone(+v),go:v=>go(v),home:()=>{micStop();bub='';me
  hear(v){reading++;const [a,b]=v.split(',').map(Number);sfx('tap');sayFact(a,b);},
  async readAll(v){const id=++reading;for(let b=1;b<10;b++){if(id!==reading||screen!=='table')return;const e=document.querySelectorAll('.kk')[b-1];e.style.outline='4px solid var(--yel)';e.scrollIntoView({block:'nearest',behavior:'smooth'});sayFact(+v,b);await wait(2300);e.style.outline='';}},
  ans:v=>answer(+v),hearQ:()=>speak(YOMI[Q.a][Q.b-1][0]),quit:()=>{micStop();save();bub='つづきは いつでも できるよ！';goHome();},
- vlocked:v=>toast(`「${COURSES[v-1].name}」を クリアしてね！`),mic:micTap,micTest(){go('mic');},
+ vlocked:v=>toast(`「${COURSES[v-1].name}」を クリアしてね！`),mic:micTap,reveal,revealed:v=>revealed(v==='1'),micTest(){go('mic');},
  toWrite(){if(busy)return;micStop();S.round.nov=true;Q.voice=false;Q.pad=true;save();draw(Q.wrong?hintHTML():'');},
  erase(v){if(!busy)Q.box[v].clear();},padmode(){if(busy)return;S.pad=!S.pad;Q.input='';Q.ink=[[],[]];Q.read=[null,null];save();draw(Q.wrong?hintHTML():'');},
  inkok(){if(busy)return;Q.box.forEach(b=>b.read());const [t,o]=Q.read;if(o==null)return toast(t==null?'マスに こたえを かいてね！':'一のくらいも かいてね！');if(t==='?'||o==='?')return toast('よめなかった… もういちど おおきく かいてね');answer((t||0)*10+o);},
@@ -326,7 +328,7 @@ const ACT={dlg:v=>dlgDone&&dlgDone(+v),go:v=>go(v),home:()=>{micStop();bub='';me
  async morph(){if(S.coins<200)return toast('🪙200まい ためてね！');const fs=Object.keys(FORMS),nx=fs.find(f=>!S.forms[f])||fs[(fs.indexOf(S.form)+1)%3];if(await dlg({big:'🌟',t:'へんしん する？',x:'🪙200 つかって べつの すがたに なるよ。まえの すがたも ずかんに のこるよ！',c:['へんしん！','やめる'],close:true}))return;S.coins-=200;S.form=nx;S.forms[nx]=1;save();sfx('grow');fx(['🌟','✨'],24);await dlg({pet:me('happy'),t:`${FORMS[nx].n}に へんしん！`,c:['かわいい！']});go('food');},
  buy,use,tab:v=>{shopTab=v;go('shop');},wishes,parentGate,reset,
  micBack(){micStop();go('parent');},
- async opt(k){if(k==='net'&&!S.net){await netAsk();}else if(k==='rest')S.rest={0:15,15:20,20:30,30:0}[S.rest]??20;else S[k]=!S[k];save();const y=$('.scroll').scrollTop;go('parent');$('.scroll').scrollTop=y;},
+ async opt(k){if(k==='rest')S.rest={0:15,15:20,20:30,30:0}[S.rest]??20;else S[k]=!S[k];save();const y=$('.scroll').scrollTop;go('parent');$('.scroll').scrollTop=y;},
  egg:v=>{NB.color=v;go('intro');},nm:v=>{NB.name=v;go('intro');},begin,exit:()=>{save();if(N)N.exit();}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;if($('#modal').firstChild&&!t.closest('#modal'))return;const a=t.dataset.act;if(['dlg','go','home','play','tab','start','startNow','table'].includes(a)){sfx('tap');}if(a!=='hear'&&a!=='readAll')reading++;ACT[a](t.dataset.v);});
 // Androidの もどるボタン。true=ゲームが しょりした
