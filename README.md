@@ -2,10 +2,16 @@
 
 九九の 6・7・8 のだんを、もちもちの生き物を育てながら覚える Android アプリです（Android 8.0 以上）。
 
-## インストール（Obtainium）
+## インストール
 
-1. [Obtainium](https://github.com/ImranR98/Obtainium/releases) を開き「アプリを追加」を選ぶ
-2. `https://github.com/kentaro7363-ship-it/kukumochi` を入力して「追加」→「インストール」
+**[📱 最新版をダウンロード（APK）](https://github.com/kentaro7363-ship-it/kukumochi/releases/latest/download/kukumochi.apk)**
+
+Android の携帯でタップし、ダウンロードしたファイルを開くとインストールできます。初回だけ「この提供元のアプリを許可」が必要です。
+
+### 自動で更新したいとき（Obtainium）
+
+1. [Obtainium](https://github.com/ImranR98/Obtainium/releases) を入れる
+2. 携帯で **[Obtainium に追加](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kentaro7363-ship-it/kukumochi)** をタップする（または `https://github.com/kentaro7363-ship-it/kukumochi` を「アプリを追加」に貼る）
 
 更新しても、育てたキャラクターはそのまま残ります。
 
