@@ -9,8 +9,14 @@
 
 更新しても、育てたキャラクターはそのまま残ります。
 
+## 主な内容
+
+- 6・7・8 のだんを順番 → バラバラ → ミックス → 手書き、の順に出題。間違えた問題は覚えるまで繰り返す
+- 6〜9 のだんの神経衰弱（7×9 と 9×7 が斜めの線をはさんで鏡のように並ぶ）
+
 ## しくみ
 
+- 手書き数字の読み取り（`write.js` / `model.js`）は端末内だけで動く小さな CNN。重みは MNIST と合成した筆跡で学習
 - ゲーム本体は `app/src/main/assets/`（HTML / CSS / JavaScript、外部通信なし）
 - セーブデータは端末内のみ（SharedPreferences）に1問ごとに保存
 - `app/build.gradle` の `versionCode` と `versionName` を上げ、`KEYSTORE_FILE` と `KEYSTORE_PASSWORD` を指定して `./gradlew assembleRelease` → APK を `dist/kukumochi-<versionName>.apk` に置いて `main` に push すると、GitHub Actions がエミュレーターで確認してから Releases に公開
