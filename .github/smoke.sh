@@ -1,8 +1,8 @@
 #!/bin/bash
-# 1.3.0 で遊び始める → 新しい版に更新 → 続きから始まるかを確認
+# 1.3.1 で遊び始める → 新しい版に更新 → 続きから始まるかを確認
 set -ex
 P=com.kukumochi.app
-adb install dist/kukumochi-1.3.0.apk
+adb install dist/kukumochi-1.3.1.apk
 ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml; }
 tap() { # 文字が出るまで待ってタップ
   for i in $(seq 15); do
