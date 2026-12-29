@@ -10,7 +10,7 @@ const key=(a,b)=>a+'x'+b;
 /* ---------- セーブ ---------- */
 const fresh=()=>({v:1,name:'',color:'pink',stage:0,form:null,forms:{},fav:pick(['strawberry','donut','ramen','melon','cake','icecream']),favKnown:false,exp:0,lv:1,
  coins:10,hunger:60,mood:70,last:Date.now(),foods:{onigiri:2},owned:{},wear:{},room:{},open:0,cleared:0,facts:{},combo:0,best:0,rounds:0,noEvent:0,
- album:{},medals:{},fed:{sweet:0,fruit:0,meal:0},stamps:0,stampDay:'',day:{},log:{},vlog:[],micIntro:false,vclear:{},kira:{},kbest:0,kday:'',kdan:{},tre:null,gems:{},chests:0,round:null,mem:null,memBest:null,memWin:0,pad:false,sound:true,voice:true,rest:20});
+ album:{},medals:{},fed:{sweet:0,fruit:0,meal:0},stamps:0,stampDay:'',day:{},log:{},vlog:[],micIntro:false,vclear:{},kira:{},kbest:0,kpt:null,kday:'',kdan:{},tre:null,gems:{},chests:0,round:null,mem:null,memBest:null,memWin:0,pad:false,sound:true,voice:true,rest:20});
 let S=null;
 function readSave(){
  const tryParse=t=>{try{const o=JSON.parse(t);return o&&o.v?o:null;}catch(e){return null;}};
@@ -19,6 +19,8 @@ function readSave(){
  return null;}
 // ふるい セーブを あたらしい かたちに する
 function migrate(s){s.open=Math.min(COURSES.length-1,Math.max(s.open,s.cleared));
+ // 1.4.0 の とくてんは 10ばい だった
+ if(s.kpt==null){s.kpt=Math.round((s.kbest||0)/10);if(s.round&&s.round.pt)s.round.pt=Math.round(s.round.pt/10);}
  for(const k in s.facts){const f=s.facts[k];if(f.r==null)f.r=f.w&&f.s<3?2:0;}return s;}
 function save(){if(!S||!S.name)return;S.last=Date.now();const t=JSON.stringify(S);if(N)N.save(t);else localStorage.setItem('kukumochi',t);}
 // はなれていた じかんぶん おなかが へる。よる（21じ〜7じ）は ねているので へらない。
@@ -45,7 +47,9 @@ function tone(f,t,d,type='triangle',v=.16){const o=AC.createOscillator(),g=AC.cr
 const SFX={tap:[[660,0,.07]],ok:[[784,0,.12],[1047,.1,.25]],ng:[[330,0,.15],[277,.13,.25]],coin:[[988,0,.08],[1319,.07,.3]],eat:[[300,0,.08],[340,.15,.08],[300,.3,.08]],
  pet:[[880,0,.08],[1100,.08,.12]],fan:[[523,0,.15],[659,.13,.15],[784,.26,.15],[1047,.39,.5],[784,.39,.5]],kira:[[1047,0,.1],[1319,.07,.1],[1568,.14,.1],[2093,.21,.45]],grow:[[392,0,.2],[523,.18,.2],[659,.36,.2],[784,.54,.2],[1047,.72,.7],[1319,.72,.7]]};
 function sfx(n){if(!S||!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();SFX[n].forEach(a=>tone(...a));}catch(e){}}
-function speak(t){if(S.voice&&N)N.speak(t);}
+// ひらがなだと「ろくは」が「ろくわ」、「はち」が「わち」と よまれることが あるので、カタカナで わたす
+const kata=t=>t.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+function speak(t){if(S.voice&&N)N.speak(kata(t));}
 const sayFact=(a,b)=>speak(YOMI[a][b-1].join(' '));
 
 /* ---------- ちいさな どうぐ ---------- */
@@ -97,7 +101,7 @@ RENDER.home=()=>{refreshTre();const tl=S.round?0:treLeft().length,kon=!S.round&&
  <div class="bars">${egg?'':bar('おなか',S.hunger,S.hunger<45?'#f0705a':'#ffa640')+bar('ごきげん',S.mood,'#f77fa5')}${bar(egg?'たまごが かえるまで':nx?'つぎの せいちょうまで':'なかよし レベル '+S.lv,g,'#5cc792','wide')}${genki()?'<div class="gk">✨ げんき ボーナス！ せいかいの コイン +1 ✨</div>':''}</div>
  <div class="room ${r.wall||''}"><div class="win ${tm[0]}">${tm[1]}</div>${r.deco?`<div class="deco">${GOODS[r.deco].e}</div>`:''}<div class="floor"></div>${r.rug?`<div class="rug" style="${rugCSS(r.rug)}"></div>`:''}${r.left?`<div class="fl left">${GOODS[r.left].e}</div>`:''}${r.right?`<div class="fl right">${GOODS[r.right].e}</div>`:''}
  <div class="bubble" style="--hd:${[.77,.56,S.wear.head?.88:.8,.94,1][S.stage]}">${esc(bub||chat())}</div><div class="petbox" data-act="pet">${me(baseFace())}</div></div>
- <div class="menu">${tl?`<button class="btn tr" data-act="start" data-v="-2">💰 たからさがし<small>コイン ザクザク！ あと ${tl}こ</small></button>`:''}${kon?`<button class="btn kr ${tl?'full':''}" data-act="start" data-v="-3">✨ キラキラ おもいだし<small>${S.kday!==today()?'きょうの ボーナス 🪙+30！':S.kbest?`さいこう ${S.kbest}てん`:'こうとくてんを めざそう！'}</small></button>`:''}<button class="btn ${tl||kon?'half':''}" data-act="play">${tl||kon?'もんだい<small>コースを えらぶ</small>':S.round?'つづきから とく！':'九九の もんだいを とく！'}</button>
+ <div class="menu">${tl?`<button class="btn tr" data-act="start" data-v="-2">💰 たからさがし<small>コイン ザクザク！ あと ${tl}こ</small></button>`:''}${kon?`<button class="btn kr ${tl?'full':''}" data-act="start" data-v="-3">✨ キラキラ おもいだし<small>${S.kday!==today()?'きょうの ボーナス 🪙+15！':S.kpt?`さいこう ${S.kpt}てん`:'こうとくてんを めざそう！'}</small></button>`:''}<button class="btn ${tl||kon?'half':''}" data-act="play">${tl||kon?'もんだい<small>コースを えらぶ</small>':S.round?'つづきから とく！':'九九の もんだいを とく！'}</button>
  ${[['food','🍙','ごはん'],['shop','🛍️','おみせ'],['dress','🎀','きせかえ'],['mem','🃏','カード'],['book','📖','ずかん']].map(m=>`<button class="tile" data-act="go" data-v="${m[0]}"><em>${m[1]}</em>${m[2]}</button>`).join('')}</div>`;};
 setInterval(()=>{if(S&&screen==='home'&&!dlgDone&&!document.hidden)setBub(chat());},9000);
 
@@ -150,7 +154,7 @@ function options(a,b){const ans=a*b,c=[a*(b+1),b>1?a*(b-1):a*3,(a===8?7:a+1)*b,(
 function weighted(dans,n){const pool=[];for(const a of dans)for(let b=1;b<10;b++){const f=S.facts[key(a,b)]||{s:0,w:0};pool.push([a,b,6-f.s+(f.r||0)*4]);}
  const o=[];while(o.length<n&&pool.length){let r=Math.random()*pool.reduce((s,p)=>s+p[2],0),i=0;while(i<pool.length-1&&(r-=pool[i][2])>0)i++;o.push(pool.splice(i,1)[0].slice(0,2));}return shuffle(o);}
 RENDER.course=()=>{app.innerHTML=`<div class="top"><button class="icon" data-act="home">🏠</button><h1>どれに ちょうせんする？</h1></div><div class="scroll">
- ${treLeft().length?`<button class="row now" data-act="start" data-v="-2"><span class="em">💰</span><span class="x">たからさがし（あと ${treLeft().length}こ）<small>にがてな もんだいほど コインが いっぱい！</small></span></button>`:''}${kpool().length>4?`<button class="row krow" data-act="start" data-v="-3"><span class="em">✨</span><span class="x">キラキラ おもいだし<small>かくれた こたえを おもいだそう！ コイン 3ばい！${S.kbest?`<br>さいこう ${S.kbest}てん`:''}</small></span></button>${owed().length?`<button class="row krow" data-act="start" data-v="-4"><span class="em">🔥</span><span class="x">まちがいだけ とっくん（${owed().length}もん）<small>まちがえた もんだいだけ おもいだすよ</small></span></button>`:''}`:owed().length?`<button class="row" data-act="start" data-v="-1"><span class="em">👾</span><span class="x">にがて たいじ（${owed().length}もん）<small>まちがえた もんだいだけ とくよ</small></span></button>`:''}${COURSES.map((c,i)=>{const op=i<=S.open;return `<button class="row ${op?i===S.open?'now':'':'off'}" data-act="${op?'start':'locked'}" data-v="${i}"><span class="em">${op?(i<S.cleared?'👑':c.write?'✏️':c.order?'🚶':c.dan.length>1?'🌈':'🎲'):'🔒'}</span><span class="x">${c.name}<small>${op?i===S.open&&i>=S.cleared?'つぎは これ！':'なんども やって もっと おぼえよう':'まえの もんだいを クリアすると あくよ'}</small></span></button>`;}).join('')}
+ ${treLeft().length?`<button class="row now" data-act="start" data-v="-2"><span class="em">💰</span><span class="x">たからさがし（あと ${treLeft().length}こ）<small>にがてな もんだいほど コインが いっぱい！</small></span></button>`:''}${kpool().length>4?`<button class="row krow" data-act="start" data-v="-3"><span class="em">✨</span><span class="x">キラキラ おもいだし<small>かくれた すうじは どっち？ コインも ちょっと おおめ！${S.kpt?`<br>さいこう ${S.kpt}てん`:''}</small></span></button>${owed().length?`<button class="row krow" data-act="start" data-v="-4"><span class="em">🔥</span><span class="x">まちがいだけ とっくん（${owed().length}もん）<small>まちがえた もんだいだけ おもいだすよ</small></span></button>`:''}`:owed().length?`<button class="row" data-act="start" data-v="-1"><span class="em">👾</span><span class="x">にがて たいじ（${owed().length}もん）<small>まちがえた もんだいだけ とくよ</small></span></button>`:''}${COURSES.map((c,i)=>{const op=i<=S.open;return `<button class="row ${op?i===S.open?'now':'':'off'}" data-act="${op?'start':'locked'}" data-v="${i}"><span class="em">${op?(i<S.cleared?'👑':c.write?'✏️':c.order?'🚶':c.dan.length>1?'🌈':'🎲'):'🔒'}</span><span class="x">${c.name}<small>${op?i===S.open&&i>=S.cleared?'つぎは これ！':'なんども やって もっと おぼえよう':'まえの もんだいを クリアすると あくよ'}</small></span></button>`;}).join('')}
  <h2>こえで こたえる</h2>${VOICES.map((c,i)=>{const op=S.cleared>=c.need;return `<button class="row ${op?'':'off'}" data-act="${op?'start':'vlocked'}" data-v="${op?100+i:c.need}"><span class="em">${op?(S.vclear[i]?'👑':'🎤'):'🔒'}</span><span class="x">${c.name}<small>${op?'九九を こえに だして いおう！ ごほうび 2ばい':'「'+COURSES[c.need-1].name+'」を クリアすると あくよ'}</small></span></button>`;}).join('')}
  <h2>きいて おぼえる</h2>${DANS.map(d=>`<button class="row" data-act="table" data-v="${d}"><span class="em">👂</span><span class="x">${d}のだんの うた<small>タップすると よみあげるよ</small></span></button>`).join('')}</div>`;};
 function start(i){const c=crs(i),ow=owed();if(c.quest&&!treLeft().length)return go('course');let list=c.kira&&!c.weak?kpick(10):c.quest?shuffle(treLeft().map(t=>t.k.split('x').map(Number))):c.weak?shuffle(ow.slice(0,8)):c.order?[1,2,3,4,5,6,7,8,9].map(b=>[c.dan[0],b]):c.dan.length>1?weighted(c.dan,10):shuffle([1,2,3,4,5,6,7,8,9]).map(b=>[c.dan[0],b]);
@@ -165,13 +169,13 @@ function tableScreen(d,next){app.innerHTML=`<div class="top"><button class="icon
 RENDER.table=tableScreen;
 function ask(){screen='quiz';micStop();busy=false;const r=S.round;if(r&&r.fix&&!r.list.length)return kiraNext();if(!r||!r.list.length)return finish();const [a,b,rev]=r.list[0],c=crs(r.i);
  // ミックスを クリアしたら えらばずに じぶんで こたえを かく（ごほうび 2ばい）
- Q={a,b,ans:a*b,opts:options(a,b),rev,voice:!!c.voice&&!r.nov,miss:0,kira:!!c.kira,pad:!!c.kira||!!c.write||!!c.voice&&!!r.nov||!!c.weak&&S.cleared>=7,input:'',ink:[[],[]],read:[null,null],wrong:false};
+ Q={a,b,ans:a*b,opts:options(a,b),rev,voice:!!c.voice&&!r.nov,miss:0,kira:!!c.kira,two:c.kira?kiraOpts(a,b):null,pad:!!c.write||!!c.voice&&!!r.nov||!!c.weak&&S.cleared>=7,input:'',ink:[[],[]],read:[null,null],wrong:false};
  if(Q.kira)Q.say=S.stage?line(r.phase?'again':'kira'):line('egg');else Q.say=r.miss[key(a,b)]?line('again'):treOf(key(a,b))&&S.stage?line('treasure'):rev||c.weak?line('review'):r.done===0&&!S.stage?'…（たまごが みている）':S.stage?line('think'):line('egg');
  draw();if(!Q.voice)speak(YOMI[a][b-1][0]);}
 function draw(hint=''){const r=S.round,q=Q,ink=q.pad&&!S.pad,tr=q.shown?null:treOf(key(q.a,q.b));app.className=q.kira?'kb':'';app.innerHTML=`<div class="top"><button class="icon" data-act="quit">🏠</button><div class="prog"><b style="width:${r.done/(r.done+r.list.length)*100}%"></b></div><span class="combo">${S.combo>1?'🔥'+S.combo:''}</span><span class="pill">${q.kira&&r.i===-3?'⭐ '+r.pt+'てん':'🪙 '+S.coins}</span></div>
  <div class="quiz"><div class="qpet"><div class="p">${me(q.face||'normal')}</div><div class="say">${esc(q.say)}</div></div>
- <div class="card ${q.kira?(q.shown&&!q.learn?'kc open':'kc'):q.pad||q.voice||tr?'gold':''}">${N&&S.voice&&!q.voice?'<button class="spk" data-act="hearQ">🔊</button>':''}${q.pt?`<div class="pt">+${q.pt}てん！</div>`:''}${q.kira?r.phase&&!q.shown?'<div class="tag">🔥 とっくん タイム</div> ':'':q.shown?'':q.rev||r.miss[key(q.a,q.b)]&&!q.wrong?'<div class="tag">🔁 まちがえた もんだい</div> ':''}${tr?`<div class="tag t">💰 おたから ${tr.v}まい</div>`:''}<div class="q">${q.a}×${q.b}=<u class="${q.kira&&!q.shown?'cov':''}">${q.shown||q.input||'？'}</u></div><div class="y">${q.kira&&!q.shown?'こたえを おもいだそう！ <button class="peek" data-act="peek">👀 みる</button>':q.voice&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ こえで こたえよう'):q.pad&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ じぶんで '+(ink?'かこう':'うとう')):YOMI[q.a][q.b-1][0]+(q.shown?' '+YOMI[q.a][q.b-1][1]:'…')}</div>${hint}</div>
- ${q.learn?`<div class="rev"><p><b>よーく みて、こえに だして おぼえよう！</b></p><button class="btn b" data-act="hearFact">🔊 もういちど きく</button><button class="btn" data-act="cover">🙈 おぼえた！ かくす</button></div>`:q.reveal?`<div class="rev">${q.heard?`<p>「${esc(q.heard)}」って きこえたよ</p>`:''}<p><b>おなじ こたえを いえたかな？</b></p><button class="btn g" data-act="revealed" data-v="1">⭕ いえた！</button><button class="btn w" data-act="revealed" data-v="0">まだ むずかしい</button></div>`:q.voice?`<div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div><div class="vb"><button class="era seeb" data-act="reveal" style="${q.miss?'':'display:none'}">👀 こたえを みる</button><button class="era" data-act="toWrite">✏️ かいて こたえる</button></div>`:ink?`<div class="ink">${['十のくらい','一のくらい'].map((n,i)=>`<div><small>${n}</small><canvas data-i="${i}"></canvas><button class="era" data-act="erase" data-v="${i}">けす</button></div>`).join('')}</div><div class="inkb"><button class="btn w" data-act="padmode">🔢 ボタン</button><button class="btn" data-act="inkok">これで OK！</button></div>`
+ <div class="card ${q.kira?(q.shown&&!q.learn?'kc open':'kc'):q.pad||q.voice||tr?'gold':''}">${N&&S.voice&&!q.voice?'<button class="spk" data-act="hearQ">🔊</button>':''}${q.pt?`<div class="pt">+${q.pt}てん！</div>`:''}${q.kira?r.phase&&!q.shown?'<div class="tag">🔥 とっくん タイム</div> ':'':q.shown?'':q.rev||r.miss[key(q.a,q.b)]&&!q.wrong?'<div class="tag">🔁 まちがえた もんだい</div> ':''}${tr?`<div class="tag t">💰 おたから ${tr.v}まい</div>`:''}<div class="q">${q.a}×${q.b}=${q.kira&&!q.shown&&q.ans>9?`<span class="tn">${Math.floor(q.ans/10)}</span>`:''}<u class="${q.kira&&!q.shown?'cov':''}">${q.shown||q.input||'？'}</u></div><div class="y">${q.kira&&!q.shown?'かくれた すうじは どっち？ <button class="peek" data-act="peek">👀 みる</button>':q.voice&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ こえで こたえよう'):q.pad&&!q.shown?(q.wrong?YOMI[q.a][q.b-1].join(' '):'✨ ごほうび 2ばい！ じぶんで '+(ink?'かこう':'うとう')):YOMI[q.a][q.b-1][0]+(q.shown?' '+YOMI[q.a][q.b-1][1]:'…')}</div>${hint}</div>
+ ${q.learn?`<div class="rev"><p><b>よーく みて、こえに だして おぼえよう！</b></p><button class="btn b" data-act="hearFact">🔊 もういちど きく</button><button class="btn" data-act="cover">🙈 おぼえた！ かくす</button></div>`:q.reveal?`<div class="rev">${q.heard?`<p>「${esc(q.heard)}」って きこえたよ</p>`:''}<p><b>おなじ こたえを いえたかな？</b></p><button class="btn g" data-act="revealed" data-v="1">⭕ いえた！</button><button class="btn w" data-act="revealed" data-v="0">まだ むずかしい</button></div>`:q.voice?`<div class="mic"><button class="micb" data-act="mic">🎤</button><p></p></div><div class="vb"><button class="era seeb" data-act="reveal" style="${q.miss?'':'display:none'}">👀 こたえを みる</button><button class="era" data-act="toWrite">✏️ かいて こたえる</button></div>`:q.kira?`<div class="anss">${q.two.map(d=>`<button class="ans ${q.shown&&d===q.ans%10?'ok':''}" data-act="ans" data-v="${d}">${d}</button>`).join('')}</div>`:ink?`<div class="ink">${['十のくらい','一のくらい'].map((n,i)=>`<div><small>${n}</small><canvas data-i="${i}"></canvas><button class="era" data-act="erase" data-v="${i}">けす</button></div>`).join('')}</div><div class="inkb"><button class="btn w" data-act="padmode">🔢 ボタン</button><button class="btn" data-act="inkok">これで OK！</button></div>`
  :q.pad?`<div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="key" data-act="num" data-v="${n}">${n}</button>`).join('')}<button class="key" data-act="num" data-v="x">←</button><button class="key go" data-act="num" data-v="ok">OK</button></div><button class="era" style="margin-top:10px" data-act="padmode">✏️ ゆびで かく</button>`
  :`<div class="anss">${q.opts.map(o=>`<button class="ans ${q.shown&&o===q.ans?'ok':(q.ng||[]).includes(o)?'ng':''}" data-act="ans" data-v="${o}">${o}</button>`).join('')}</div>`}</div>`;
  q.box=ink?[...document.querySelectorAll('.ink canvas')].map((cv,i)=>writeBox(cv,q.ink[i],v=>{q.read[i]=v;showInk();})):null;if(ink&&!q.shown)showInk();if(q.voice)micUI();}
@@ -205,6 +209,8 @@ async function finish(){const r=S.round,c=crs(r.i),ok=r.first>=c.pass,perfect=!O
 /* ---------- キラキラ おもいだし ---------- */
 // 1かいでも といたことの ある 九九から だす。にがて・まだ キラキラに なっていない ものほど でやすい
 const kpool=()=>DANS.flatMap(a=>[1,2,3,4,5,6,7,8,9].filter(b=>S.facts[key(a,b)]).map(b=>[a,b]));
+// 一のくらいの 2たく。まちがいの ほうは となりの 九九の 一のくらいから えらぶ
+function kiraOpts(a,b){const o=a*b%10,c=[a*(b+1),a*(b-1),(a+1)*b,(a-1)*b].map(x=>x%10).filter(x=>x!==o);return shuffle([o,pick(c)]);}
 const KMAX=3,kiraN=(a,b)=>S.kira[key(a,b)]||0;
 function kpick(n){const pool=kpool().map(([a,b])=>{const f=fact(a,b);return [a,b,6-f.s+(f.r||0)*4+(KMAX-kiraN(a,b))*2];}),o=[];
  while(o.length<n&&pool.length){let r=Math.random()*pool.reduce((s,p)=>s+p[2],0),i=0;while(i<pool.length-1&&(r-=pool[i][2])>0)i++;o.push(pool.splice(i,1)[0].slice(0,2));}return shuffle(o);}
@@ -212,14 +218,14 @@ function kpick(n){const pool=kpool().map(([a,b])=>{const f=fact(a,b);return [a,b
 function kiraMiss(peek){const q=Q,r=S.round,k=key(q.a,q.b);sfx(peek?'tap':'ng');S.combo=0;
  if(!q.wrong){record(q.a,q.b,false);r.miss[k]=1;const t=treOf(k);if(t&&!t.half){t.half=true;t.v=Math.ceil(t.v/2);}}
  q.wrong=q.learn=true;q.shown=q.ans;q.input='';q.ink=[[],[]];q.read=[null,null];q.say=peek?'だいじょうぶ！ みて おぼえよう！':S.stage?line('wrong'):'…ころん（だいじょうぶ！）';save();draw(hintHTML());sayFact(q.a,q.b);}
-function cover(){if(!Q.learn)return;if(N)N.stop();sfx('tap');Q.learn=false;Q.shown=null;Q.say=S.stage?'かくしたよ！ おもいだせる？':line('egg');draw();}
-// わざと まちがえても とくに ならない：いっぱつ 10まい・100てん いじょう、まちがえたら ぜんぶ あわせても 7まい・60てん
-async function kiraAnswer(v){const q=Q,r=S.round,k=key(q.a,q.b);if(q.learn)return;if(v!==q.ans)return kiraMiss();
+function cover(){if(!Q.learn)return;if(N)N.stop();sfx('tap');Q.learn=false;Q.shown=null;Q.two=kiraOpts(Q.a,Q.b);Q.say=S.stage?'かくしたよ！ おもいだせる？':line('egg');draw();}
+// わざと まちがえても とくに ならない：いっぱつ 5まい・10てん いじょう、まちがえたら ぜんぶ あわせても 3まい・6てん
+async function kiraAnswer(v){const q=Q,r=S.round,k=key(q.a,q.b);if(q.learn)return;if(v!==q.ans%10)return kiraMiss();
  busy=true;let coin=1,pt=0,got=0,beat=false,card=false;const m=r.miss[k];r.list.shift();if(S.stage)S.hunger=drop(S.hunger,.7,10);
  if(q.wrong)r.fix.push([q.a,q.b]);
  else{beat=record(q.a,q.b,true);S.combo++;S.best=Math.max(S.best,S.combo);if(S.combo===5)wish('combo');wish('q');S.exp+=1;
-  if(m){coin=3;pt=30;if(m===1){r.miss[k]=2;r.fix.push([q.a,q.b]);}else r.done++;}
-  else{r.first++;r.done++;coin=10+(genki()?1:0);pt=100+Math.min(5,S.combo-1)*20;if(kiraN(q.a,q.b)<KMAX){S.kira[k]=kiraN(q.a,q.b)+1;card=S.kira[k]===KMAX;if(card)r.got.push(k);}}
+  if(m){pt=3;if(m===1){r.miss[k]=2;r.fix.push([q.a,q.b]);}else r.done++;}
+  else{r.first++;r.done++;coin=5+(genki()?1:0);pt=10+Math.min(5,S.combo-1)*2;if(kiraN(q.a,q.b)<KMAX){S.kira[k]=kiraN(q.a,q.b)+1;card=S.kira[k]===KMAX;if(card)r.got.push(k);}}
   const t=treOf(k);if(t){t.done=true;got=t.v;coin+=got;r.tre++;wish('tre');}if(beat){r.beat++;if(fact(q.a,q.b).wd!==today())coin+=5;}}
  S.coins+=coin;r.coin+=coin;r.pt+=pt;S.mood=clamp(S.mood+1,0,100);save();
  q.shown=q.ans;q.pt=pt;q.face='happy';q.say=q.wrong?'おぼえたね！ あとの とっくんで また でるよ':!S.stage?'ぴくっ！ ことこと…！':beat?line('beat'):line('kiraok');
@@ -231,12 +237,12 @@ async function kiraNext(){const r=S.round;if(!r.fix.length||r.phase>=5)return ki
  r.list=shuffle([...new Set(r.fix.map(x=>x.join('x')))].map(k=>k.split('x').map(Number)));r.fix=[];r.phase++;save();
  if(r.phase===1){busy=true;app.className='kb';app.innerHTML='';sfx('coin');await dlg({big:'🔥',t:'とっくん タイム！',x:`まちがえた ${r.list.length}もんだけ、もういちど おもいだそう！\n2かい おもいだせたら クリアだよ！`,c:['やってみる！']});if(S.round!==r)return;}
  ask();}
-async function kiraFinish(){const r=S.round,main=r.i===-3,perfect=r.first===r.total,first=main&&S.kday!==today();if(perfect&&main&&r.total===10)r.pt+=300;
- const best=main&&r.pt>S.kbest;if(best)S.kbest=r.pt;if(main)S.kday=today();S.round=null;S.rounds++;wish('round');wish('kira');
- const g=give({coin:(perfect?30:15)+(first?30:0),food:pick(perfect?['cake','melon','omurice','icecream']:['strawberry','donut','ramen']),n:1,mood:8}),rk=RANKS.find(x=>r.pt>=x[0]);
+async function kiraFinish(){const r=S.round,main=r.i===-3,perfect=r.first===r.total,first=main&&S.kday!==today();if(perfect&&main&&r.total===10)r.pt+=30;
+ const best=main&&r.pt>S.kpt;if(best)S.kpt=r.pt;if(main)S.kday=today();S.round=null;S.rounds++;wish('round');wish('kira');
+ const g=give({coin:(perfect?15:8)+(first?15:0),food:pick(perfect?['cake','melon','omurice','icecream']:['strawberry','donut','ramen']),n:1,mood:8}),rk=RANKS.find(x=>r.pt>=x[0]);
  screen='result';app.className='kb';app.innerHTML='';sfx('fan');fx(['✨','⭐','🌟','💫','🎉'],perfect?40:26);
- await dlg({pet:me('happy'),t:perfect?'ぜんぶ おもいだせた！！':'とっくん かんりょう！',html:`${main?`<div class="score">⭐ ${r.pt}てん</div>${best?'<p class="new">さいこう とくてん こうしん！！</p>':`<p>さいこう ${S.kbest}てん</p>`}<p><b>${rk[1]} ${rk[2]}</b></p>`:''}<p>${r.total}もんちゅう ${r.first}もん いっぱつで おもいだせた！${r.beat?`<br>👾 にがてを ${r.beat}こ やっつけた！`:''}${r.got.length?`<br>🌟 あたらしい キラキラカード ${r.got.length}まい！`:''}</p><p style="margin:0">もんだいで 🪙${r.coin} ゲット！${first?' きょうの ボーナスも！':' さらに…'}</p>${g}`,c:['つぎへ']});
- for(const d of DANS)if(!S.kdan[d]&&[1,2,3,4,5,6,7,8,9].every(b=>kiraN(d,b)>=KMAX)){S.kdan[d]=today();const g=give({coin:80});sfx('fan');fx(['🌟','✨'],30);await dlg({big:'🌟',t:`${d}のだんが ぜんぶ キラキラ！`,x:'キラキラカードを 9まい あつめたよ！',html:g,c:['やったー！']});}
+ await dlg({pet:me('happy'),t:perfect?'ぜんぶ おもいだせた！！':'とっくん かんりょう！',html:`${main?`<div class="score">⭐ ${r.pt}てん</div>${best?'<p class="new">さいこう とくてん こうしん！！</p>':`<p>さいこう ${S.kpt}てん</p>`}<p><b>${rk[1]} ${rk[2]}</b></p>`:''}<p>${r.total}もんちゅう ${r.first}もん いっぱつで おもいだせた！${r.beat?`<br>👾 にがてを ${r.beat}こ やっつけた！`:''}${r.got.length?`<br>🌟 あたらしい キラキラカード ${r.got.length}まい！`:''}</p><p style="margin:0">もんだいで 🪙${r.coin} ゲット！${first?' きょうの ボーナスも！':' さらに…'}</p>${g}`,c:['つぎへ']});
+ for(const d of DANS)if(!S.kdan[d]&&[1,2,3,4,5,6,7,8,9].every(b=>kiraN(d,b)>=KMAX)){S.kdan[d]=today();const g=give({coin:50});sfx('fan');fx(['🌟','✨'],30);await dlg({big:'🌟',t:`${d}のだんが ぜんぶ キラキラ！`,x:'キラキラカードを 9まい あつめたよ！',html:g,c:['やったー！']});}
  if(DANS.every(d=>S.kdan[d])&&!S.owned.w_kira){const g=give({goods:'w_kira',coin:100});sfx('grow');fx(['🌟','✨','🎉'],40);await dlg({big:'🌈',t:'キラキラカード コンプリート！！',x:'とくべつな「キラキラの かべ」を プレゼント！\nきせかえで おへやに かざってね！',html:g,c:['すごーい！']});}
  bub='';goHome(true);}
 
@@ -296,7 +302,7 @@ async function memOpen(i){const g=S.mem;if(memBusy||g.peek||g.open.includes(i)||
 RENDER.food=()=>{const have=Object.keys(FOODS).filter(k=>S.foods[k]);
  app.innerHTML=`<div class="top"><button class="icon" data-act="home">🏠</button><h1>ごはん</h1><span class="pill">🪙 ${S.coins}</span></div><div class="show petbox0"><div class="petbox" style="bottom:0;width:168px">${me(baseFace())}</div></div><div class="bars">${bar('おなか',S.hunger,'#ffa640','wide')}</div><div class="scroll">
  <h2>もっている ごはん（タップで あげる）</h2>${have.length?`<div class="grid">${have.map(k=>`<button class="tile" data-act="feed" data-v="${k}"><em>${FOODS[k].e}</em>${FOODS[k].n}<br><span class="price on">×${S.foods[k]}</span></button>`).join('')}</div>`:'<p>からっぽ だよ。もんだいを とくか、かってこよう！</p>'}
- <h2>かう</h2><div class="grid">${Object.keys(FOODS).filter(k=>!FOODS[k].gift).map(k=>`<button class="tile" data-act="buyFood" data-v="${k}"><em>${FOODS[k].e}</em>${FOODS[k].n}<br><span class="price ${S.coins<FOODS[k].p?'no':''}">🪙${FOODS[k].p}</span></button>`).join('')}
+ <h2>かう</h2><div class="grid">${Object.keys(FOODS).filter(k=>!FOODS[k].gift).sort((a,b)=>FOODS[a].p-FOODS[b].p).map(k=>`<button class="tile" data-act="buyFood" data-v="${k}"><em>${FOODS[k].e}</em>${FOODS[k].n}<br><span class="price ${S.coins<FOODS[k].p?'no':''}">🪙${FOODS[k].p}</span></button>`).join('')}
  ${S.stage>=4?`<button class="tile" data-act="morph"><em>🌟</em>へんしんキャンディ<br><span class="price ${S.coins<200?'no':''}">🪙200</span></button>`:''}</div></div>`;};
 function feed(k){if(!S.stage)return toast('たまごは まだ たべられないよ。もんだいを といて かえそう！');
  if(S.hunger>=96){sfx('ng');return toast(`「${line('full')}」`);}
@@ -305,7 +311,7 @@ function feed(k){if(!S.stage)return toast('たまごは まだ たべられな�
  if(found)setTimeout(()=>dlg({big:f.e,t:'だいこうぶつを はっけん！',x:`${S.name}の いちばん すきな たべものは ${f.n}だった！`,html:give({coin:20}),c:['おぼえておくね！']}),1500);}
 let shopTab='wear';
 const TABS={wear:['きせかえ',['head','face','neck']],room:['おへや',['wall','rug','left','right','deco']]};
-RENDER.shop=()=>{const ids=Object.keys(GOODS).filter(k=>!GOODS[k].gift&&TABS[shopTab][1].includes(GOODS[k].slot));
+RENDER.shop=()=>{const ids=Object.keys(GOODS).filter(k=>!GOODS[k].gift&&TABS[shopTab][1].includes(GOODS[k].slot)).sort((a,b)=>(GOODS[a].need||0)-(GOODS[b].need||0)||GOODS[a].p-GOODS[b].p);
  app.innerHTML=`<div class="top"><button class="icon" data-act="home">🏠</button><h1>おみせ</h1><span class="pill">🪙 ${S.coins}</span></div><div class="tabs"><button class="${shopTab==='wear'?'on':''}" data-act="tab" data-v="wear">きせかえ</button><button class="${shopTab==='room'?'on':''}" data-act="tab" data-v="room">おへや</button><button data-act="go" data-v="food">ごはん</button></div>
  <div class="scroll" style="padding-top:14px"><div class="grid">${ids.map(k=>{const g=GOODS[k],u=unlocked(k);return `<button class="tile" data-act="buy" data-v="${k}">${u?icon(k):'<em>🔒</em>'}${u?g.n:'ひみつの グッズ'}<br><span class="price ${S.owned[k]?'on':!u||S.coins<g.p?'no':''}">${S.owned[k]?'もってる':u?'🪙'+g.p:`${COURSES[g.need-1].name.replace(' ','<br>')}<br>クリアで あく`}</span></button>`;}).join('')}</div></div>`;};
 async function buy(k){const g=GOODS[k];if(!unlocked(k))return toast(`「${COURSES[g.need-1].name}」を クリアしてね！`);if(S.owned[k])return toast('もう もってるよ！ きせかえで つかってね');
@@ -328,7 +334,7 @@ RENDER.book=()=>{const cnt=EVENTS.filter(e=>S.album[e.id]).length;app.innerHTML=
 /* ---------- おうちの ひと ---------- */
 RENDER.parent=()=>{const d=S.log[today()]||{c:0,w:0},opt=(k,l)=>`<button class="row" data-act="opt" data-v="${k}"><span class="x">${l}</span><span class="price ${S[k]?'on':'no'}">${k==='rest'?(S.rest?S.rest+'分':'なし'):S[k]?'オン':'オフ'}</span></button>`;
  app.innerHTML=`<div class="top"><button class="icon" data-act="home">🏠</button><h1>おうちの方へ</h1></div><div class="scroll"><h2>今日の記録</h2><div class="row"><span class="x">正解 ${d.c}問 ／ 間違い ${d.w}問<small>あそんだ時間 約${Math.round(S.day.sec/60)}分 ・ 記録のある日数 ${Object.keys(S.log).length}日</small></span></div>
- <h2>覚え具合</h2>${DANS.map(a=>`<div style="margin-bottom:8px"><div class="stat">${[1,2,3,4,5,6,7,8,9].map(b=>{const f=S.facts[key(a,b)];return `<div class="${f?f.s>=3?'m3':f.s?'m2':'m1':''}">${a}×${b}<br>${f?Math.round(f.c/(f.c+f.w)*100)+'%':'–'}</div>`;}).join('')}</div></div>`).join('')}<p style="font-size:13px">間違えた問題は、正解を重ねて覚えるまで繰り返し出題します。${owed().length?`<br><b>いま繰り返し中：${owed().map(([a,b])=>a+'×'+b).join('、')}</b>`:''}<br>「たからさがし」は苦手な問題ほどコインが多い出題です。コインの合計は決まっているので、わざと間違えても得はしません。<br>「キラキラ おもいだし」は答えの選択肢を出さず、思い出して答える練習です。間違えた問題だけを最後にもう一度出します。<br>緑：覚えた　黄：もう少し　橙：苦手　灰：まだ（数字は正答率）</p>
+ <h2>覚え具合</h2>${DANS.map(a=>`<div style="margin-bottom:8px"><div class="stat">${[1,2,3,4,5,6,7,8,9].map(b=>{const f=S.facts[key(a,b)];return `<div class="${f?f.s>=3?'m3':f.s?'m2':'m1':''}">${a}×${b}<br>${f?Math.round(f.c/(f.c+f.w)*100)+'%':'–'}</div>`;}).join('')}</div></div>`).join('')}<p style="font-size:13px">間違えた問題は、正解を重ねて覚えるまで繰り返し出題します。${owed().length?`<br><b>いま繰り返し中：${owed().map(([a,b])=>a+'×'+b).join('、')}</b>`:''}<br>「たからさがし」は苦手な問題ほどコインが多い出題です。コインの合計は決まっているので、わざと間違えても得はしません。<br>「キラキラ おもいだし」は答えの一の位だけを隠し、2択で選ぶ練習です。間違えた問題だけを最後にもう一度出します。<br>緑：覚えた　黄：もう少し　橙：苦手　灰：まだ（数字は正答率）</p>
  <h2>設定</h2>${opt('sound','効果音')}${opt('voice','九九の読み上げ')}${opt('rest','休憩をすすめる間隔')}<button class="row" data-act="micTest"><span class="x">声の聞き取りテスト<small>「こえで こたえる」が使えるか確かめます</small></span><span class="em">🎤</span></button><p style="font-size:13px;margin-bottom:8px">声は端末の中だけで聞き取ります。外に送ることも、録音を残すこともありません。</p>${N&&!N.canSpeak()?'<p style="font-size:13px">この端末に日本語の読み上げ音声が見つかりません。Android の設定で「テキスト読み上げ」の日本語音声を入れると使えます。</p>':''}
  <h2>セーブデータ</h2><p style="font-size:14px;margin-bottom:10px">1問ごとに自動で保存されます。アプリの更新でも消えませんが、アンインストールすると消えることがあります。</p><button class="row" data-act="reset"><span class="x">最初からやり直す</span><span class="em">🗑️</span></button></div>`;};
 async function parentGate(){if(await gate())go('parent');}
