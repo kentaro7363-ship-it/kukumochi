@@ -2,6 +2,7 @@ package com.kukumochi.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -36,19 +37,13 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setTextZoom(100);
+        // ゲーム本体は assets だけで動く。インターネットを使うのは SongActivity だけ
+        web.getSettings().setBlockNetworkLoads(true);
         web.addJavascriptInterface(new Bridge(), "Native");
         voice = new Voice(this, e -> web.evaluateJavascript("window.onVoice&&onVoice(" + e + ")", null));
         root.addView(web);
         setContentView(root);
-        // Android 15 以降は画面の端まで描画されるので、バーとキーボードの分だけ内側に寄せる
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            root.setOnApplyWindowInsetsListener((v, in) -> {
-                Insets i = in.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
+        padForBars(root);
         tts = new TextToSpeech(getApplicationContext(), status -> {
             if (status != TextToSpeech.SUCCESS || tts == null) return;
             int r = tts.setLanguage(Locale.JAPAN);
@@ -57,6 +52,18 @@ public class MainActivity extends Activity {
             canSpeak = r >= TextToSpeech.LANG_AVAILABLE;
         });
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /** Android 15 以降は画面の端まで描画されるので、バーとキーボードの分だけ内側に寄せる。 */
+    static void padForBars(FrameLayout root) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.setOnApplyWindowInsetsListener((v, in) -> {
+                Insets i = in.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
     }
 
     @Override
@@ -144,6 +151,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void listenStop() {
             runOnUiThread(() -> voice.stop());
+        }
+
+        @JavascriptInterface
+        public void song(int dan) {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, SongActivity.class)
+                    .putExtra(SongActivity.DAN, dan)));
         }
 
         @JavascriptInterface

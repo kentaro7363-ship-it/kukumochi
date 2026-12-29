@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>九九のうた</title>
+<style>
+@font-face{font-family:R;src:url(rounded.ttf);font-weight:400 900}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%}body{font:700 16px/1.45 R,sans-serif;color:#4a3346;background:#ffeef0;display:flex;flex-direction:column;max-width:520px;margin:auto;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;border:0;background:#fff}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}.top h1{font-size:20px}.icon{width:44px;height:44px;border-radius:50%;font-size:21px}
+.v{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#221a24;flex:none}.v iframe,#p{position:absolute;inset:0;width:100%;height:100%;border:0}
+#msg{background:#fff;border-radius:16px;margin:10px 14px 0;padding:8px 14px;text-align:center}#msg:empty{display:none}
+.tabs,.ctl{display:flex;gap:8px;padding:12px 14px 0}.tabs button{flex:1;border-radius:18px;padding:9px 2px;font-size:19px;box-shadow:0 4px 0 #e3cfd8}.tabs .on{background:#f25f8b;color:#fff;box-shadow:0 4px 0 #bf3a66}
+.ctl button{flex:1;border-radius:99px;padding:7px 4px;font-size:15px}.ctl .on{background:#bff0d5}
+ol{list-style:none;flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;padding:14px}li{background:#fffaf3;border-radius:14px;text-align:center;font-size:19px;font-weight:900;padding:8px 2px;white-space:nowrap}
+footer{font-size:12px;text-align:center;color:#80657a;padding:0 14px 10px;line-height:1.5}
+</style></head><body>
+<div class="top"><button class="icon" id="back">🏠</button><h1></h1></div>
+<div class="v"><div id="p"></div></div>
+<div id="msg">よみこんでいるよ…</div>
+<div class="tabs"></div>
+<div class="ctl"><button id="again">▶ さいしょから</button><button id="loop">🔁 くりかえす</button></div>
+<ol></ol>
+<footer>「９９のうた」うた：結花乃（YouTube「日本のやさしいうた」）</footer>
+<script src="song.js"></script></body></html>

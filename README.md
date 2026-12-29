@@ -22,14 +22,17 @@ Android の携帯でタップし、ダウンロードしたファイルを開く
 - 6〜9 のだんの神経衰弱（7×9 と 9×7 が斜めの線をはさんで鏡のように並ぶ）
 - 声で九九を言って答えるコース。「ろくは／ろくわ」「し／よん」「しち／なな」「はっさん／はちさん」などの読み方の違いは `voice.js` で吸収する。2 回聞き取れなければ答えを見せ、言えたかを自分で確かめて先へ進む
 - 苦手な問題ほどコインが多い「たからさがし」（朝と午後3時に更新）。1回のコインの合計は一定なので、わざと間違えても得をしない
+- 5種類のおともだち（`friends.js`）がときどき遊びに来る（朝7時〜夜9時、3時間以上あけて、1時間いる）。問題の出しっこやおやつで仲よくなると部屋の飾りがもらえる
+- 3回以上続けて間違えると、ふきげんになって「ごきげん」が下がる。答えを見ずに1問正解すると元に戻る
 - おなかとごきげんは起きている時間だけ減り、留守番中は一定より下がらない
 
 ## しくみ
 
 - 手書き数字の読み取り（`write.js` / `model.js`）は端末内だけで動く小さな CNN。重みは MNIST と合成した筆跡で学習
-- ゲーム本体は `app/src/main/assets/`（HTML / CSS / JavaScript、外部通信なし）
+- ゲーム本体は `app/src/main/assets/`（HTML / CSS / JavaScript）。通信はしない（`setBlockNetworkLoads`）
+- 「九九の うた」（`SongActivity` / `song.js`）だけがインターネットを使う。YouTube の公式プレーヤーで、結花乃さんの「[９９のうた](https://www.youtube.com/watch?v=fGqy08M9cGQ)」の 6・7・8 のだんの部分を流す。曲はアプリに入れていない
 - 声の聞き取りは、アプリに入れた [Vosk](https://alphacephei.com/vosk/) で行う。言い方を「いまの問題の九九」と「1〜81 の数」だけに絞っているので、ふつうの文章には変わらない（`voice.js` の `grammar`）。子どもの高い声が通るよう、雑音を減らし、高さを変えた 3 通りで聞く（`Ears.java`）
-- アプリはインターネットの権限を持たず、声は端末の外へ出ない。録音も保存しない
+- 声は端末の中だけで聞き取り、外へ送らない。録音も保存しない
 - セーブデータは端末内のみ（SharedPreferences）に1問ごとに保存
 - `app/build.gradle` の `versionCode` と `versionName` を上げ、`KEYSTORE_FILE` と `KEYSTORE_PASSWORD` を指定して `./gradlew assembleRelease` → APK を `dist/kukumochi-<versionName>.apk` に置いて `main` に push すると、GitHub Actions がエミュレーターで確認してから Releases に公開
 
